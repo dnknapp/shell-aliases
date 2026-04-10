@@ -79,3 +79,41 @@ source "$ALIASES_DIR/help.zsh"
 2. Run `cmds` — should print all sections with names and descriptions
 3. Confirm existing aliases still work: `gs`, `nb`, `prl`, etc.
 4. Confirm `cmds` itself does not appear in the listing
+
+---
+
+## Option 1 — Inline usage signature in `cmds` output
+
+The parser in `help.zsh` currently skips `Usage:` lines. Instead, extract the usage signature and display it inline as the command name, so the listing shows the full call signature rather than just the alias.
+
+**Changes to `help.zsh`:**
+- In the awk parser, capture the `Usage:` line for each entry
+- Use the usage signature (e.g. `gnb <short-description>`) as the name column instead of the bare alias
+
+**Output:**
+```
+Branching
+  gnb <short-description>   Create a new branch
+  gco <branch-name>         Check out an existing local branch
+```
+
+For aliases with no `Usage:` line (no arguments), display the bare alias name as before. No new files needed — change is self-contained to `help.zsh`.
+
+---
+
+## Option 4 — fzf alias picker (keybinding)
+
+A ZSH widget bound to a key that opens a fuzzy-searchable list of all aliases, and pastes the selected one into the prompt buffer.
+
+**New file: `picker.zsh`**
+
+Contains:
+1. `_alias_picker` — a ZSH widget that pipes `cmds` output into `fzf`, extracts the alias name from the selected line, and appends it to `$LBUFFER`
+2. `zle -N _alias_picker` to register the widget
+3. `bindkey '^G'` to bind it to `Ctrl+G`
+4. A `--preview` command passed to fzf that shows the `Usage:` and `Example:` for the selected alias (parsed from the source `.zsh` files)
+
+**Changes to `.zshrc`:**
+- Add `source "$ALIASES_DIR/picker.zsh"` alongside the existing source lines
+
+**Dependency:** `fzf` must be installed (`brew install fzf`). The widget should check for fzf and print a friendly error if missing.
