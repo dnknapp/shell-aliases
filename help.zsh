@@ -23,17 +23,17 @@ function cmds() {
       next
     }
     /^alias [^=]+=/ {
-      match($0, /^alias ([^=]+)=/, arr)
-      if (arr[1] != "") printf "%s\t%s\t%s\n", section, arr[1], desc
+      name = $0; sub(/^alias /, "", name); sub(/=.*/, "", name)
+      if (name != "") printf "%s\t%s\t%s\n", section, name, desc
       desc = ""; next
     }
     /^function [a-zA-Z_-]+\(\)/ {
-      match($0, /^function ([a-zA-Z_-]+)\(\)/, arr)
-      if (arr[1] != "") printf "%s\t%s\t%s\n", section, arr[1], desc
+      name = $0; sub(/^function /, "", name); sub(/\(\).*/, "", name)
+      if (name != "") printf "%s\t%s\t%s\n", section, name, desc
       desc = ""; next
     }
     /^[^#]/ { desc = "" }
-  ' "$dir"/git.zsh | awk -F'\t' '
+  ' "${(@)${(f)$(ls "$dir"/*.zsh)}:#$dir/help.zsh}" | awk -F'\t' '
     {
       if ($1 != prev) {
         if (prev != "") printf "\n"
