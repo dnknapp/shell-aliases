@@ -4,6 +4,9 @@
 function cmds() {
   local dir="$HOME/Sites/sandbox/shell-aliases"
 
+  # Glob all *.zsh files in $dir, split into an array, then exclude help.zsh itself
+  local files=("${(@)${(f)$(ls "$dir"/*.zsh)}:#$dir/help.zsh}")
+
   # Pass 1: parse each .zsh file into tab-separated "section\tname\tdesc" lines
   # Pass 2: format into columnar output grouped by section
   awk '
@@ -33,7 +36,7 @@ function cmds() {
       desc = ""; next
     }
     /^[^#]/ { desc = "" }
-  ' "${(@)${(f)$(ls "$dir"/*.zsh)}:#$dir/help.zsh}" | awk -F'\t' '
+  ' "${files[@]}" | awk -F'\t' '
     {
       if ($1 != prev) {
         if (prev != "") printf "\n"

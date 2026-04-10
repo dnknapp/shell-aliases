@@ -1,6 +1,6 @@
 # Git Helpers
 
-# --- Common Git ---
+# --- Branching ---
 
 # List branches sorted by most recently used
 alias gb="git branch --sort=-committerdate"
@@ -16,17 +16,29 @@ function gnb() {
 }
 
 # Check out an existing local branch
-# Usage: gco issue-89-style-switcher-modal
+# Usage: gco <branch-name>
+# Example: gco issue-89-style-switcher-modal
 function gco() {
   git checkout "$1"
 }
 
 # Check out a remote branch that doesn't exist locally
 # - Creates a local tracking branch from the remote
-# Usage: gcor issue-89-style-switcher-modal
+# Usage: gcor <branch-name>
+# Example: gcor issue-89-style-switcher-modal
 function gcor() {
   git checkout --track "origin/$1"
 }
+
+# Delete a local branch after it's been merged
+# Usage: gbd <branch-name>
+# Example: gbd issue-89-style-switcher-modal
+function gbd() {
+  git branch -d "$1"
+}
+
+
+# --- Committing ---
 
 # Stage all changes and commit with a message
 # - Uses git add -A, so stages everything not in .gitignore
@@ -37,31 +49,54 @@ function gc() {
   git add -A && git commit -m "$1"
 }
 
-# Delete a local branch after it's been merged
-# Usage: gbd <branch-name>
-# Example: gbd issue-89-style-switcher-modal
-function gbd() {
-  git branch -d "$1"
-}
+# Undo the last commit, keeping changes staged (destructive — rewrites history)
+# - Safe on unpushed commits; avoid on pushed branches
+alias gundo="git reset HEAD~1 --soft"
+
+# Unstage all staged changes
+alias gun="git restore --staged ."
+
+
+# --- Pulling, Merging & Sync ---
+
+# Pull the current branch
+alias gpl="git pull"
 
 # Switch to dev and pull latest
 alias gdev="git checkout dev && git pull"
 
-
-# --- Pulling & Merging ---
+# Merge a branch into the current branch
+# Usage: gm <branch-name>
+# Example: gm feature/my-branch
+function gm() {
+  git merge "$1"
+}
 
 # Merge dev into current branch (to stay in sync mid-feature)
 alias gmd="git merge dev"
 
-# Remove remote-tracking references for branches that no longer exist on the remote.
-alias gfp="git fetch --prune"
+# Merge main into current branch
+alias gmm="git merge main"
 
-# --- Pushing ---
+# Sync current branch: rebase on remote changes, then push
+# Safe on shared branches — only rebases local unpushed commits
+alias gsync="git pull --rebase && git push"
 
 # Push current branch and set upstream in one step
 # Works on any branch without typing the branch name
 alias gpu="git push -u origin HEAD"
 
+# Prune stale remote-tracking branches
+alias gfp="git fetch --prune"
+
+
+# --- Stash ---
+
+# Save uncommitted changes to the stash
+alias gst="git stash"
+
+# Restore the most recently stashed changes
+alias gstp="git stash pop"
 
 
 # --- Status & Diff ---
@@ -72,6 +107,10 @@ alias gs="git status -s"
 
 # Diff of staged changes — review before committing
 alias gd="git diff --staged"
+
+# Diff of unstaged changes
+alias gdiff="git diff"
+
 
 # --- GitHub Issues ---
 
@@ -84,7 +123,7 @@ alias ghil="gh issue list"
 alias ghiv="gh issue view"
 
 # View an issue with comments
-# Usage: ghivc <issue-number> 
+# Usage: ghivc <issue-number>
 # Example: ghivc 89
 function ghivc() {
   gh issue view "$1" --comments
@@ -106,6 +145,7 @@ function ghipc() {
 function gnbi() {
   git checkout dev && git pull && git checkout -b "issue-$1-$2" && gpu
 }
+
 
 # --- GitHub Pull Requests ---
 
@@ -138,7 +178,6 @@ function ghprc-release() {
 }
 
 
-
 # --- History ---
 
 # Compact visual log, last 20 commits
@@ -146,5 +185,3 @@ alias gl="git log --oneline --graph --decorate -20"
 
 # Full log across all branches
 alias gll="git log --oneline --graph --decorate --all"
-
-
