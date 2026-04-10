@@ -111,7 +111,8 @@ Contains:
 1. `_alias_picker` — a ZSH widget that pipes `cmds` output into `fzf`, extracts the alias name from the selected line, and appends it to `$LBUFFER`
 2. `zle -N _alias_picker` to register the widget
 3. `bindkey '^G'` to bind it to `Ctrl+G`
-4. A `--preview` command passed to fzf that shows the `Usage:` and `Example:` for the selected alias (parsed from the source `.zsh` files)
+
+No preview pane needed — the usage signature is already visible inline in the `cmds` output.
 
 **Changes to `.zshrc`:**
 - Add `source "$ALIASES_DIR/picker.zsh"` alongside the existing source lines
