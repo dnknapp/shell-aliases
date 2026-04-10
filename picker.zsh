@@ -5,7 +5,7 @@ function _alias_picker() {
   fi
 
   local selected
-  selected=$(cmds | fzf --ansi --no-sort --height=40%)
+  selected=$(cmds | fzf --ansi --exact --no-sort --height=40% --layout=reverse)
   [[ -z "$selected" ]] && return
 
   # Extract the command name: first whitespace-delimited word on the line.
@@ -18,4 +18,4 @@ function _alias_picker() {
 }
 
 zle -N _alias_picker
-bindkey '^G' _alias_picker
+bindkey '^[[109;7u' _alias_picker # ctrl-option-m

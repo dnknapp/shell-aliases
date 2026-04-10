@@ -118,19 +118,19 @@ alias gdiff="git diff"
 alias ghil="gh issue list"
 
 # View an issue in terminal
-# Usage: ghiv <issue-number>
+# Usage: ghiv <issue-#>
 # Example: ghiv 89
 alias ghiv="gh issue view"
 
 # View an issue with comments
-# Usage: ghivc <issue-number>
+# Usage: ghivc <issue-#>
 # Example: ghivc 89
 function ghivc() {
   gh issue view "$1" --comments
 }
 
 # Post a comment on an issue
-# Usage: ghipc <issue-number> <comment>
+# Usage: ghipc <issue-#> <comment>
 # Example: ghipc 89 "This is a comment"
 function ghipc() {
   gh issue comment "$1" --body "$2"
@@ -140,7 +140,7 @@ function ghipc() {
 # - Switches to dev, pulls latest,
 # - creates branch with correct naming format
 # - pushes so that the issue moves into the github dev column
-# Usage: gnbi <issue-number> <short-description>
+# Usage: gnbi <issue-#> <name>
 # Example: gnbi 89 style-switcher-modal
 function gnbi() {
   git checkout dev && git pull && git checkout -b "issue-$1-$2" && gpu
@@ -163,17 +163,17 @@ alias ghpra="gh pr review --approve"
 
 # Open a feature → dev PR
 # - Encodes the sub-issue 'closes' syntax required to move issue to Code Review
-# Usage: ghprc-feature <issue-number> "<title>"
-# Example: ghprc-feature 89 "Add style switcher modal"
-function ghprc-feature() {
+# Usage: ghprc-feat <issue-#> "<feature>"
+# Example: ghprc-feat 89 "Add style switcher modal"
+function ghprc-feat() {
   gh pr create --base dev --title "$2" --body "closes #$1"
 }
 
 # Open a dev → main release PR
 # - Encodes the parent 'closes-all' syntax required to move all issues to Staged
-# Usage: ghprc-release <parent-issue-number> "<feature-name>"
-# Example: ghprc-release 84 "Style switcher"
-function ghprc-release() {
+# Usage: ghprc-rel <parent-#> "<release>"
+# Example: ghprc-rel 84 "Style switcher"
+function ghprc-rel() {
   gh pr create --base main --head dev --title "Release: $2" --body "closes-all #$1"
 }
 
