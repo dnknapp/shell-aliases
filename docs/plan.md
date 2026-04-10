@@ -2,7 +2,7 @@
 
 ## Context
 
-All current aliases and functions live inline in `~/.zshrc`. The goal is to move them to version-controlled files in `~/Sites/sandbox/shell-aliases/`, and add a command (`cmds`) that lists every alias and function with a short description parsed from the existing `#` comments, displayed in columns grouped by topic.
+All git aliases and functions live in `git.zsh`, sourced from `~/.zshrc`. A `cmds` command (in `help.zsh`) lists every alias and function with a short description, grouped by topic. The current branch adds two enhancements: usage signatures in the `cmds` output, and an fzf-powered alias picker widget.
 
 ---
 
@@ -10,111 +10,131 @@ All current aliases and functions live inline in `~/.zshrc`. The goal is to move
 
 ```
 ~/Sites/sandbox/shell-aliases/
-  git.zsh     # All git aliases + functions (migrated from .zshrc)
-  help.zsh    # The `cmds` listing function
+  git.zsh       # All git aliases + functions
+  help.zsh      # The `cmds` listing function
+  picker.zsh    # fzf alias picker widget (to be created)
   docs/
-    plan.md   # This file
+    plan.md     # This file
 ```
 
-`.zshrc` will be modified to:
-1. Remove the inline git helpers block
-2. Source the two new files
-
----
-
-## Step 1 — Create `git.zsh`
-
-Migrate all functions and aliases from `.zshrc` verbatim, preserving the existing comment structure exactly. The `# --- Topic ---` section separators are the source of truth for grouping in `cmds`.
-
----
-
-## Step 2 — Create `help.zsh`
-
-A `cmds` function that parses `git.zsh` (and any future `*.zsh` files added to the project) and prints a columnar listing grouped by topic.
-
-**Parsing rules:**
-- `# --- Topic ---` → section header
-- `# Git Helpers` style top-level comment → section header for the functions block
-- `#` lines above an alias/function → candidate description (first non-Usage/non-Example line wins)
-- Blank line or non-comment line resets the collected description
-
-**Output format:**
-```
-Git Helpers
-  nb           Create a new branch from dev
-  co           Check out an existing local branch
-  ...
-
-Status & Diff
-  gs           Short status (cleaner than git status)
-  gd           Diff of staged changes — review before committing
-  ...
-```
-
----
-
-## Step 3 — Modify `~/.zshrc`
-
-Remove the `# Git Helpers` block and all inline aliases/functions. Replace with:
+`~/.zshrc` sources all three files:
 ```zsh
-# Shell aliases
 ALIASES_DIR="$HOME/Sites/sandbox/shell-aliases"
 source "$ALIASES_DIR/git.zsh"
 source "$ALIASES_DIR/help.zsh"
+source "$ALIASES_DIR/picker.zsh"   # add after picker.zsh is created
 ```
 
 ---
 
-## Notes
+## Completed
 
-- **Command name**: `cmds` (`help` is a zsh built-in)
-- **Adding future topics**: Create a new `<topic>.zsh` file — `cmds` globs `*.zsh` automatically (excluding `help.zsh`)
-- **Comment convention to maintain**: Keep `# --- Section ---` headers and `#` description comments above each alias/function for `cmds` to parse correctly
+- [x] `git.zsh` — all aliases and functions migrated from `.zshrc`
+- [x] `help.zsh` — `cmds` function parses and displays grouped output
+- [x] `.zshrc` — sources `git.zsh` and `help.zsh`
+
+---
+
+## Comment conventions in `git.zsh`
+
+These are the source of truth for `cmds` parsing:
+
+```zsh
+# --- Section Name ---     ← section header
+
+# Short description        ← first non-Usage/non-Example comment line above an entry
+# Usage: alias <arg>       ← usage signature (optional; for entries that take arguments)
+# Example: alias foo       ← ignored by parser
+alias name="..."
+
+# Short description
+# Usage: fn <arg>
+function fn() { ... }
+```
+
+Rules:
+- Aliases with no arguments omit the `Usage:` line — `cmds` shows the bare alias name
+- Aliases with arguments include a `Usage:` line — `cmds` shows the full signature
+- Blank lines or non-comment lines reset the accumulated description
+
+---
+
+## Step 4 — Usage signatures in `cmds` output (Option 1)
+
+**Goal:** When a `Usage:` comment exists above an entry, display the full usage signature as the name column instead of the bare alias/function name.
+
+**Target output:**
+```
+Branching
+  gnb <short-description>   Create a new branch
+  gb                        List branches sorted by most recently used
+  gco <branch-name>         Check out an existing local branch
+```
+
+**Changes to `help.zsh` — Pass 1 awk block:**
+
+1. Add a `usage` variable (initialized to `""`) alongside `desc`.
+2. When the parser hits a `# Usage: …` line, capture everything after `"Usage: "` into `usage`.
+3. When emitting an alias or function line, use `(usage != "" ? usage : name)` as the name field in the tab-separated output.
+4. Reset `usage` alongside `desc` when a blank/non-comment line is hit or after emitting an entry.
+
+The second awk pass (formatting) needs no changes — it already left-pads the first column with `%-16s`, but after Option 1 the name field will be longer (e.g., `gnb <short-description>`). Widen the format string if needed once real output is seen.
+
+**No other files change.**
+
+---
+
+## Step 5 — fzf alias picker widget (Option 4)
+
+**Goal:** A ZSH widget bound to `Ctrl+G` that opens a fuzzy-searchable list of all aliases and pastes the selected command name into the prompt buffer.
+
+**New file: `picker.zsh`**
+
+```zsh
+function _alias_picker() {
+  if ! command -v fzf &>/dev/null; then
+    zle -M "alias picker: fzf not found (brew install fzf)"
+    return 1
+  fi
+
+  local selected
+  selected=$(cmds | fzf --ansi --no-sort --height=40%)
+  [[ -z "$selected" ]] && return
+
+  # Extract the command name: first whitespace-delimited word on the line
+  # Works whether the name column is a bare alias (gs) or a usage signature (gnb <arg>)
+  local cmd
+  cmd=$(echo "$selected" | awk '{print $1}')
+
+  LBUFFER+="$cmd"
+  zle reset-prompt
+}
+
+zle -N _alias_picker
+bindkey '^G' _alias_picker
+```
+
+**Key design decisions:**
+- `fzf --ansi` preserves the bold section headers from `cmds` output.
+- The first word of the selected line is always the bare alias/function name — even after Step 4, where the name column may be `gnb <short-description>`, `$1` correctly extracts `gnb`.
+- `LBUFFER+=` appends at the cursor position rather than replacing the buffer.
+- `zle reset-prompt` redraws the prompt after insertion.
+
+**After creating `picker.zsh`**, add to `~/.zshrc`:
+```zsh
+source "$ALIASES_DIR/picker.zsh"
+```
+
+**Dependency:** `fzf` must be installed. Check with `which fzf`; install via `brew install fzf` if missing.
 
 ---
 
 ## Verification
 
-1. Open a new terminal (or `source ~/.zshrc`)
-2. Run `cmds` — should print all sections with names and descriptions
-3. Confirm existing aliases still work: `gs`, `nb`, `prl`, etc.
-4. Confirm `cmds` itself does not appear in the listing
+After completing Steps 4 and 5:
 
----
-
-## Option 1 — Inline usage signature in `cmds` output
-
-The parser in `help.zsh` currently skips `Usage:` lines. Instead, extract the usage signature and display it inline as the command name, so the listing shows the full call signature rather than just the alias.
-
-**Changes to `help.zsh`:**
-- In the awk parser, capture the `Usage:` line for each entry
-- Use the usage signature (e.g. `gnb <short-description>`) as the name column instead of the bare alias
-
-**Output:**
-```
-Branching
-  gnb <short-description>   Create a new branch
-  gco <branch-name>         Check out an existing local branch
-```
-
-For aliases with no `Usage:` line (no arguments), display the bare alias name as before. No new files needed — change is self-contained to `help.zsh`.
-
----
-
-## Option 4 — fzf alias picker (keybinding)
-
-A ZSH widget bound to a key that opens a fuzzy-searchable list of all aliases, and pastes the selected one into the prompt buffer.
-
-**New file: `picker.zsh`**
-
-Contains:
-1. `_alias_picker` — a ZSH widget that pipes `cmds` output into `fzf`, extracts the alias name from the selected line, and appends it to `$LBUFFER`
-2. `zle -N _alias_picker` to register the widget
-3. `bindkey '^G'` to bind it to `Ctrl+G`
-
-No preview pane needed — the usage signature is already visible inline in the `cmds` output.
-
-**Changes to `.zshrc`:**
-- Add `source "$ALIASES_DIR/picker.zsh"` alongside the existing source lines
-
-**Dependency:** `fzf` must be installed (`brew install fzf`). The widget should check for fzf and print a friendly error if missing.
+1. `source ~/.zshrc` (or open a new terminal)
+2. Run `cmds` — entries with `Usage:` lines should show the full signature in the name column; entries without should show the bare alias
+3. Press `Ctrl+G` — fzf list should open; selecting an entry pastes the command name at the cursor
+4. Confirm existing aliases still work: `gs`, `gnb`, `gco`, etc.
+5. Confirm `cmds` and `_alias_picker` do not appear in the `cmds` listing
