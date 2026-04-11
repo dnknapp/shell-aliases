@@ -15,11 +15,13 @@ function gnb() {
   git checkout -b "$1"
 }
 
-# Check out an existing local branch
+# Check out an existing local branch — opens fzf picker if no argument given
 # Usage: gco <branch-name>
 # Example: gco issue-89-style-switcher-modal
 function gco() {
-  git checkout "$1"
+  local branch="${1:-$(_pick_branch)}"
+  [[ -z "$branch" ]] && return
+  git checkout "$branch"
 }
 
 # Check out a remote branch that doesn't exist locally
@@ -30,11 +32,13 @@ function gcor() {
   git checkout --track "origin/$1"
 }
 
-# Delete a local branch after it's been merged
+# Delete a local branch after it's been merged — opens fzf picker if no argument given
 # Usage: gbd <branch-name>
 # Example: gbd issue-89-style-switcher-modal
 function gbd() {
-  git branch -d "$1"
+  local branch="${1:-$(_pick_branch)}"
+  [[ -z "$branch" ]] && return
+  git branch -d "$branch"
 }
 
 
@@ -65,11 +69,13 @@ alias gpl="git pull"
 # Switch to dev and pull latest
 alias gdev="git checkout dev && git pull"
 
-# Merge a branch into the current branch
+# Merge a branch into the current branch — opens fzf picker if no argument given
 # Usage: gm <branch-name>
 # Example: gm feature/my-branch
 function gm() {
-  git merge "$1"
+  local branch="${1:-$(_pick_branch)}"
+  [[ -z "$branch" ]] && return
+  git merge "$branch"
 }
 
 # Merge dev into current branch (to stay in sync mid-feature)
@@ -178,6 +184,15 @@ function ghprc-rel() {
 }
 
 
+# --- Branch Picker ---
+
+# fzf branch picker — used by gco, gbd, gm when called with no argument
+function _pick_branch() {
+  git branch --sort=-committerdate | sed 's/^[* ]*//' \
+    | fzf --height=40% --layout=reverse
+}
+
+
 # --- History ---
 
 # Compact visual log, last 20 commits
@@ -185,3 +200,19 @@ alias gl="git log --oneline --graph --decorate -20"
 
 # Full log across all branches
 alias gll="git log --oneline --graph --decorate --all"
+
+
+# --- Completions ---
+
+# Complete local branch names, sorted by most recently used
+function _complete_branches() {
+  compadd ${(f)"$(git branch --sort=-committerdate 2>/dev/null | sed 's/^[* ]*//')"}
+}
+
+# Complete remote branch names (strips origin/ prefix), sorted by most recently used
+function _complete_remote_branches() {
+  compadd ${(f)"$(git branch -r --sort=-committerdate 2>/dev/null | sed 's|^[* ]*origin/||;/HEAD/d')"}
+}
+
+compdef _complete_branches        gco gbd gm
+compdef _complete_remote_branches gcor
