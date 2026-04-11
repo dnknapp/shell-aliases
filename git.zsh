@@ -12,7 +12,7 @@ alias gbr="git fetch --prune && git branch -r --sort=-committerdate"
 # Usage: gnb <short-description>
 # Example: gnb style-switcher-modal
 function gnb() {
-  git checkout -b "$1"
+  git checkout -b "$1" && git status -sb
 }
 
 # Check out an existing local branch — opens fzf picker if no argument given
@@ -21,7 +21,7 @@ function gnb() {
 function gco() {
   local branch="${1:-$(_pick_branch)}"
   [[ -z "$branch" ]] && return
-  git checkout "$branch"
+  git checkout "$branch" && git status -sb
 }
 
 # Check out a remote branch that doesn't exist locally
@@ -29,7 +29,7 @@ function gco() {
 # Usage: gcor <branch-name>
 # Example: gcor issue-89-style-switcher-modal
 function gcor() {
-  git checkout --track "origin/$1"
+  git checkout --track "origin/$1" && git status -sb
 }
 
 # Delete a local branch after it's been merged — opens fzf picker if no argument given
@@ -67,7 +67,9 @@ alias gun="git restore --staged ."
 alias gpl="git pull"
 
 # Switch to dev and pull latest
-alias gdev="git checkout dev && git pull"
+function gdev() {
+  git checkout dev && git pull && git status -sb
+}
 
 # Merge a branch into the current branch — opens fzf picker if no argument given
 # Usage: gm <branch-name>
@@ -149,7 +151,7 @@ function ghipc() {
 # Usage: gnbi <issue-#> <name>
 # Example: gnbi 89 style-switcher-modal
 function gnbi() {
-  git checkout dev && git pull && git checkout -b "issue-$1-$2" && gpu
+  git checkout dev && git pull && git checkout -b "issue-$1-$2" && gpu && git status -sb
 }
 
 
