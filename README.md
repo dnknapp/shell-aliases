@@ -24,10 +24,7 @@ The picker requires [fzf](https://github.com/junegunn/fzf): `brew install fzf`
 
 **`ctrl-option-m`** — open a fuzzy picker over all aliases and insert the selected command at the cursor.
 
-**`gco`**, **`gbd`**, **`gm`** — checkout, delete, or merge a branch.
-
-- Omit the branch name and press Enter to open a fuzzy branch picker (requires fzf).
-- Tab completion lists branches sorted by most recently used.
+**`gco`**, **`gbd`**, **`gm`** — checkout, delete, or merge a branch. Omit the branch name to open a fuzzy branch picker.
 
 ## Adding aliases
 

@@ -202,23 +202,3 @@ alias gl="git log --oneline --graph --decorate -20"
 
 # Full log across all branches
 alias gll="git log --oneline --graph --decorate --all"
-
-
-# --- Completions ---
-
-# Complete local branch names, sorted by most recently used
-function _complete_branches() {
-  local -a matches
-  matches=(${(f)"$(git branch --sort=-committerdate 2>/dev/null | sed 's/^[* ]*//')"})
-  compadd -l -d matches -- $matches
-}
-
-# Complete remote branch names (strips origin/ prefix), sorted by most recently used
-function _complete_remote_branches() {
-  local -a matches
-  matches=(${(f)"$(git branch -r --sort=-committerdate 2>/dev/null | sed 's|^[* ]*origin/||;/HEAD/d')"})
-  compadd -l -d matches -- $matches
-}
-
-compdef _complete_branches        gco gbd gm
-compdef _complete_remote_branches gcor
